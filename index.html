@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#111111" />
+  <title>FIXWASH | FIXHUB</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./config.js"></script>
+</head>
+<body>
+  <div id="app">
+    <section class="login-wrap" id="login-view">
+      <div class="login-card">
+        <div class="brand-mark">FIX<span>WASH</span></div>
+        <p class="muted">A service by FIXHUB</p>
+        <h1>Welcome back</h1>
+        <p class="muted">Sign in to manage your laundry operations.</p>
+        <form id="login-form">
+          <label>Email<input id="email" type="email" required autocomplete="username" placeholder="name@example.com"></label>
+          <label>Password<input id="password" type="password" required autocomplete="current-password" placeholder="Your password"></label>
+          <button class="primary full" type="submit">Sign in</button>
+          <p id="login-error" class="error"></p>
+        </form>
+      </div>
+    </section>
+
+    <section id="app-view" class="hidden">
+      <aside class="sidebar">
+        <div class="brand-mark">FIX<span>WASH</span></div>
+        <div class="sidebar-sub">A FIXHUB service</div>
+        <div class="user-box"><b id="user-name">User</b><small id="user-role">Role</small></div>
+        <nav id="nav"></nav>
+        <button id="logout" class="ghost full">Sign out</button>
+      </aside>
+      <main class="main">
+        <header class="topbar">
+          <div><p class="eyebrow">FIXHUB · MAKING LIFE EASIER</p><h1 id="page-title">Dashboard</h1></div>
+          <span class="pill" id="today"></span>
+        </header>
+        <div id="notice" class="notice hidden"></div>
+        <section id="page-content"></section>
+      </main>
+    </section>
+  </div>
+  <script src="./app.js"></script>
+</body>
+</html>
