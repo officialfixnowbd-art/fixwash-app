@@ -23,8 +23,10 @@ input,textarea{width:100%;padding:13px;margin:7px 0 13px;border-radius:8px;borde
 .item-name{font-weight:bold}
 .item-price,.note{font-size:13px;color:#aaa;margin-top:5px}
 .qty{width:75px;margin:0;text-align:center}
-.choice{display:flex;align-items:center;gap:9px;margin:12px 0}
-.choice input{width:auto;margin:0}
+.choice{display:flex;align-items:center;gap:10px;margin:14px 0}
+.choice input{width:auto;margin:0;accent-color:#f5c400}
+.schedule{display:block;background:#111;border:1px solid #444;border-radius:9px;padding:13px;margin:10px 0}
+.schedule input{width:auto;margin:0 9px 0 0}
 .summary p{display:flex;justify-content:space-between;margin:12px 0;color:#ddd}
 .summary .total{border-top:1px solid #555;padding-top:14px;font-size:20px;font-weight:bold;color:#f5c400}
 button{width:100%;padding:15px;border:0;border-radius:9px;background:#f5c400;color:#111;font-weight:900;font-size:16px}
@@ -63,6 +65,23 @@ footer{text-align:center;color:#777;font-size:12px;padding:20px}
 </div>
 
 <div class="card">
+<h2>Pickup Schedule</h2>
+<p class="note">তোমার সুবিধামতো একটি সময় নির্বাচন করো।</p>
+<label class="schedule">
+<input type="radio" name="pickup" value="Morning (10 AM - 12 PM)" required>
+🌅 Morning — 10 AM to 12 PM
+</label>
+<label class="schedule">
+<input type="radio" name="pickup" value="Afternoon (3 PM - 5 PM)">
+☀️ Afternoon — 3 PM to 5 PM
+</label>
+<label class="schedule">
+<input type="radio" name="pickup" value="Evening (7 PM - 9 PM)">
+🌙 Evening — 7 PM to 9 PM
+</label>
+</div>
+
+<div class="card">
 <h2>Delivery Type</h2>
 <label class="choice"><input type="radio" name="delivery" value="standard" checked> Standard Delivery</label>
 <label class="choice"><input type="radio" name="delivery" value="priority"> Priority Delivery</label>
@@ -98,17 +117,21 @@ const msg=document.getElementById("message");
 const btn=document.getElementById("submitBtn");
 
 function showMessage(t,c){
-msg.textContent=t;msg.className=c;msg.style.display="block";
+msg.textContent=t;
+msg.className=c;
+msg.style.display="block";
 window.scrollTo({top:0,behavior:"smooth"});
 }
 
 if(!window.supabase||!cfg.SUPABASE_URL||!cfg.SUPABASE_PUBLISHABLE_KEY){
-showMessage("Website configuration error. Contact FIXWASH.","error");return;
+showMessage("Website configuration error. Contact FIXWASH.","error");
+return;
 }
 
 const db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY);
 let services=[];
-let settings={minimum_order:100,delivery_charge:60,priority_charge:0};
+let loaded=false;
+let settings={minimum_order:100,delivery_charge:60,priority_charge:30};
 const money=n=>"৳"+Number(n||0).toFixed(0);
 
 function selectedItems(){
@@ -124,7 +147,7 @@ function updateSummary(){
 const items=selectedItems();
 const subtotal=items.reduce((sum,item)=>{
 const s=services.find(x=>x.item_name===item.item_name);
-return sum+Number(s.price)*item.quantity;
+return sum+(s?Number(s.price)*item.quantity:0);
 },0);
 const count=items.reduce((sum,item)=>sum+item.quantity,0);
 const type=document.querySelector('input[name="delivery"]:checked').value;
@@ -138,7 +161,7 @@ document.getElementById("delivery").textContent=money(delivery);
 document.getElementById("priority").textContent=money(priority);
 document.getElementById("total").textContent=money(total);
 document.getElementById("minimumInfo").textContent="Minimum order: "+money(settings.minimum_order);
-btn.disabled=services.length===0||subtotal<Number(settings.minimum_order);
+btn.disabled=!loaded||subtotal<Number(settings.minimum_order);
 }
 
 try{
@@ -148,6 +171,7 @@ db.rpc("get_customer_order_settings")
 ]);
 if(sr.error)throw sr.error;
 if(cr.error)throw cr.error;
+
 services=sr.data||[];
 if(cr.data&&cr.data.length)settings=cr.data[0];
 
@@ -168,7 +192,10 @@ price.textContent=money(service.price)+" per piece";
 info.append(name,price);
 const qty=document.createElement("input");
 qty.className="qty";
-qty.type="number";qty.min="0";qty.max="50";qty.value="0";
+qty.type="number";
+qty.min="0";
+qty.max="50";
+qty.value="0";
 qty.dataset.name=service.item_name;
 row.append(info,qty);
 container.append(row);
@@ -177,7 +204,10 @@ container.append(row);
 document.getElementById("deliveryInfo").textContent=
 "Delivery: "+money(settings.delivery_charge)+
 " | Priority: "+money(settings.priority_charge);
+
+loaded=true;
 updateSummary();
+
 }catch(error){
 console.error(error);
 showMessage(error.message||"Services load failed.","error");
@@ -191,44 +221,61 @@ el.addEventListener("change",updateSummary);
 document.getElementById("orderForm").addEventListener("submit",async function(e){
 e.preventDefault();
 msg.style.display="none";
+
 const name=document.getElementById("name").value.trim();
 const phone=document.getElementById("phone").value.trim();
 const address=document.getElementById("address").value.trim();
 const items=selectedItems();
 const type=document.querySelector('input[name="delivery"]:checked').value;
+const pickup=document.querySelector('input[name="pickup"]:checked');
 
-if(!name||!phone||!address||!items.length){
-showMessage("সব তথ্য পূরণ করে পোশাক নির্বাচন করো।","error");return;
+if(!name||!phone||!address||!items.length||!pickup){
+showMessage("সব তথ্য পূরণ করো, পোশাক ও Pickup Schedule নির্বাচন করো।","error");
+return;
 }
+
 const subtotal=items.reduce((sum,item)=>{
 const s=services.find(x=>x.item_name===item.item_name);
-return sum+Number(s.price)*item.quantity;
+return sum+(s?Number(s.price)*item.quantity:0);
 },0);
+
 if(subtotal<Number(settings.minimum_order)){
-showMessage("Minimum order "+money(settings.minimum_order),"error");return;
+showMessage("Minimum order "+money(settings.minimum_order),"error");
+return;
 }
 
-btn.disabled=true;btn.textContent="Submitting...";
+btn.disabled=true;
+btn.textContent="Submitting...";
+
 try{
-const {data,error}=await db.rpc("place_customer_order",{
+const {data,error}=await db.rpc("place_customer_order_scheduled",{
 p_customer_name:name,
 p_phone:phone,
 p_address:address,
 p_items:items,
-p_delivery_type:type
+p_delivery_type:type,
+p_pickup_schedule:pickup.value
 });
 if(error)throw error;
 
-showMessage("Order successful! Order ID: "+data.order_code+
+showMessage(
+"Order successful! Order ID: "+data.order_code+
 " | Total: "+money(data.total_amount)+
-" | FIXWASH will contact you.","success");
+" | Pickup: "+pickup.value+
+" | FIXWASH will contact you.",
+"success"
+);
+
 document.getElementById("orderForm").reset();
 document.querySelectorAll(".qty").forEach(x=>x.value="0");
+updateSummary();
+
 }catch(error){
 console.error(error);
 showMessage(error.message||"Order submit failed. Try again.","error");
 }finally{
-btn.textContent="Place Order";updateSummary();
+btn.textContent="Place Order";
+updateSummary();
 }
 });
 })();
