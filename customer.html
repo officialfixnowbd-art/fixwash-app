@@ -1,14 +1,237 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FIXWASH Customer Order</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FIXWASH | Customer Order</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./config.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111;color:#fff;font-family:Arial;padding:18px}
+.wrap{max-width:620px;margin:auto}
+header{text-align:center;padding:20px}
+.logo{font-size:32px;font-weight:900;letter-spacing:2px}
+.logo span{color:#f5c400}
+.tag{color:#bbb;margin-top:7px}
+.card{background:#1c1c1c;border:1px solid #333;border-radius:14px;padding:18px;margin-bottom:16px}
+h2{font-size:18px;color:#f5c400;margin:0 0 15px}
+label{font-size:14px;color:#ddd}
+input,textarea{width:100%;padding:13px;margin:7px 0 13px;border-radius:8px;border:1px solid #444;background:#101010;color:white;font-size:15px}
+.item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #333}
+.item-name{font-weight:bold}
+.item-price,.note{font-size:13px;color:#aaa;margin-top:5px}
+.qty{width:75px;margin:0;text-align:center}
+.choice{display:flex;align-items:center;gap:9px;margin:12px 0}
+.choice input{width:auto;margin:0}
+.summary p{display:flex;justify-content:space-between;margin:12px 0;color:#ddd}
+.summary .total{border-top:1px solid #555;padding-top:14px;font-size:20px;font-weight:bold;color:#f5c400}
+button{width:100%;padding:15px;border:0;border-radius:9px;background:#f5c400;color:#111;font-weight:900;font-size:16px}
+button:disabled{opacity:.5}
+#message{padding:13px;border-radius:8px;margin-bottom:14px;display:none;line-height:1.5}
+.success{background:#173d25;color:#a8f0bb}
+.error{background:#492020;color:#ffbaba}
+footer{text-align:center;color:#777;font-size:12px;padding:20px}
+</style>
 </head>
 <body>
-  <h2>FIXWASH</h2>
-  <p>Your Clothes, Our Care.</p>
-  <h3>Customer Order Form</h3>
-  <p>Online ordering is coming soon.</p>
+<div class="wrap">
+<header>
+<div class="logo">FIX<span>WASH</span></div>
+<div class="tag">Your Clothes, Our Care.</div>
+<p class="note">A service by FIXHUB</p>
+</header>
+
+<div id="message"></div>
+
+<form id="orderForm">
+<div class="card">
+<h2>Customer Information</h2>
+<label>Full Name</label>
+<input id="name" required placeholder="Your full name">
+<label>Phone Number</label>
+<input id="phone" required type="tel" placeholder="01XXXXXXXXX">
+<label>Full Address</label>
+<textarea id="address" required rows="3" placeholder="House, Road, Area, Moghbazar"></textarea>
+</div>
+
+<div class="card">
+<h2>Select Your Garments</h2>
+<p class="note">এক অর্ডারে একাধিক পোশাক নির্বাচন করতে পারবে।</p>
+<div id="services">Loading services...</div>
+</div>
+
+<div class="card">
+<h2>Delivery Type</h2>
+<label class="choice"><input type="radio" name="delivery" value="standard" checked> Standard Delivery</label>
+<label class="choice"><input type="radio" name="delivery" value="priority"> Priority Delivery</label>
+<p class="note" id="deliveryInfo"></p>
+</div>
+
+<div class="card summary">
+<h2>Order Summary</h2>
+<p><span>Garments</span><strong id="count">0</strong></p>
+<p><span>Subtotal</span><strong id="subtotal">৳0</strong></p>
+<p><span>Delivery Charge</span><strong id="delivery">৳60</strong></p>
+<p><span>Priority Charge</span><strong id="priority">৳0</strong></p>
+<p class="total"><span>Total</span><strong id="total">৳60</strong></p>
+<p class="note" id="minimumInfo"></p>
+</div>
+
+<div class="card">
+<h2>Payment Method</h2>
+<p>Cash on Delivery</p>
+<p class="note">ডেলিভারির সময় টাকা পরিশোধ করবে।</p>
+<button id="submitBtn" type="submit" disabled>Place Order</button>
+</div>
+</form>
+
+<footer>FIXHUB | Making Life Easier, All in One Place</footer>
+</div>
+
+<script>
+(async function(){
+"use strict";
+const cfg=window.FIXWASH_CONFIG||{};
+const msg=document.getElementById("message");
+const btn=document.getElementById("submitBtn");
+
+function showMessage(t,c){
+msg.textContent=t;msg.className=c;msg.style.display="block";
+window.scrollTo({top:0,behavior:"smooth"});
+}
+
+if(!window.supabase||!cfg.SUPABASE_URL||!cfg.SUPABASE_PUBLISHABLE_KEY){
+showMessage("Website configuration error. Contact FIXWASH.","error");return;
+}
+
+const db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY);
+let services=[];
+let settings={minimum_order:100,delivery_charge:60,priority_charge:0};
+const money=n=>"৳"+Number(n||0).toFixed(0);
+
+function selectedItems(){
+const result=[];
+document.querySelectorAll(".qty").forEach(input=>{
+const qty=parseInt(input.value)||0;
+if(qty>0)result.push({item_name:input.dataset.name,quantity:qty});
+});
+return result;
+}
+
+function updateSummary(){
+const items=selectedItems();
+const subtotal=items.reduce((sum,item)=>{
+const s=services.find(x=>x.item_name===item.item_name);
+return sum+Number(s.price)*item.quantity;
+},0);
+const count=items.reduce((sum,item)=>sum+item.quantity,0);
+const type=document.querySelector('input[name="delivery"]:checked').value;
+const delivery=Number(settings.delivery_charge);
+const priority=type==="priority"?Number(settings.priority_charge):0;
+const total=subtotal+delivery+priority;
+
+document.getElementById("count").textContent=count;
+document.getElementById("subtotal").textContent=money(subtotal);
+document.getElementById("delivery").textContent=money(delivery);
+document.getElementById("priority").textContent=money(priority);
+document.getElementById("total").textContent=money(total);
+document.getElementById("minimumInfo").textContent="Minimum order: "+money(settings.minimum_order);
+btn.disabled=services.length===0||subtotal<Number(settings.minimum_order);
+}
+
+try{
+const [sr,cr]=await Promise.all([
+db.rpc("get_customer_services"),
+db.rpc("get_customer_order_settings")
+]);
+if(sr.error)throw sr.error;
+if(cr.error)throw cr.error;
+services=sr.data||[];
+if(cr.data&&cr.data.length)settings=cr.data[0];
+
+const container=document.getElementById("services");
+container.innerHTML="";
+if(!services.length)throw new Error("No active services available");
+
+services.forEach(service=>{
+const row=document.createElement("div");
+row.className="item";
+const info=document.createElement("div");
+const name=document.createElement("div");
+name.className="item-name";
+name.textContent=service.item_name;
+const price=document.createElement("div");
+price.className="item-price";
+price.textContent=money(service.price)+" per piece";
+info.append(name,price);
+const qty=document.createElement("input");
+qty.className="qty";
+qty.type="number";qty.min="0";qty.max="50";qty.value="0";
+qty.dataset.name=service.item_name;
+row.append(info,qty);
+container.append(row);
+});
+
+document.getElementById("deliveryInfo").textContent=
+"Delivery: "+money(settings.delivery_charge)+
+" | Priority: "+money(settings.priority_charge);
+updateSummary();
+}catch(error){
+console.error(error);
+showMessage(error.message||"Services load failed.","error");
+}
+
+document.getElementById("services").addEventListener("input",updateSummary);
+document.querySelectorAll('input[name="delivery"]').forEach(el=>{
+el.addEventListener("change",updateSummary);
+});
+
+document.getElementById("orderForm").addEventListener("submit",async function(e){
+e.preventDefault();
+msg.style.display="none";
+const name=document.getElementById("name").value.trim();
+const phone=document.getElementById("phone").value.trim();
+const address=document.getElementById("address").value.trim();
+const items=selectedItems();
+const type=document.querySelector('input[name="delivery"]:checked').value;
+
+if(!name||!phone||!address||!items.length){
+showMessage("সব তথ্য পূরণ করে পোশাক নির্বাচন করো।","error");return;
+}
+const subtotal=items.reduce((sum,item)=>{
+const s=services.find(x=>x.item_name===item.item_name);
+return sum+Number(s.price)*item.quantity;
+},0);
+if(subtotal<Number(settings.minimum_order)){
+showMessage("Minimum order "+money(settings.minimum_order),"error");return;
+}
+
+btn.disabled=true;btn.textContent="Submitting...";
+try{
+const {data,error}=await db.rpc("place_customer_order",{
+p_customer_name:name,
+p_phone:phone,
+p_address:address,
+p_items:items,
+p_delivery_type:type
+});
+if(error)throw error;
+
+showMessage("Order successful! Order ID: "+data.order_code+
+" | Total: "+money(data.total_amount)+
+" | FIXWASH will contact you.","success");
+document.getElementById("orderForm").reset();
+document.querySelectorAll(".qty").forEach(x=>x.value="0");
+}catch(error){
+console.error(error);
+showMessage(error.message||"Order submit failed. Try again.","error");
+}finally{
+btn.textContent="Place Order";updateSummary();
+}
+});
+})();
+</script>
 </body>
 </html>
