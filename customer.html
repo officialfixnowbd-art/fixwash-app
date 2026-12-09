@@ -31,7 +31,7 @@ input,textarea{width:100%;padding:13px;margin:7px 0 13px;border-radius:8px;borde
 .summary .total{border-top:1px solid #555;padding-top:14px;font-size:20px;font-weight:bold;color:#f5c400}
 .expected{background:#29240d;border:1px solid #806900;border-radius:10px;padding:14px;margin-top:14px;line-height:1.6}
 .expected strong{color:#f5c400}
-button{width:100%;padding:15px;border:0;border-radius:9px;background:#f5c400;color:#111;font-weight:900;font-size:16px}
+button{width:100%;padding:15px;border:0;border-radius:9px;background:#f5c400;color:#111;font-weight:900;font-size:16px;cursor:pointer}
 button:disabled{opacity:.5}
 #message{padding:13px;border-radius:8px;margin-bottom:14px;display:none;line-height:1.5}
 .success{background:#173d25;color:#a8f0bb}
@@ -41,10 +41,29 @@ button:disabled{opacity:.5}
 .whatsapp a{display:inline-block;color:#25D366;font-size:20px;font-weight:bold;text-decoration:none}
 .whatsapp-note{font-size:12px;color:#aaa;margin-top:8px}
 footer{text-align:center;color:#777;font-size:12px;padding:20px}
+
+/* CUSTOMER TRACKING */
+.track-card{border:1px solid #806900;background:#1c1c1c}
+.track-intro{font-size:13px;color:#aaa;line-height:1.6}
+.track-result{display:none;margin-top:18px;padding-top:16px;border-top:1px solid #444}
+.track-status{display:inline-block;background:#f5c400;color:#111;padding:8px 13px;border-radius:20px;font-size:13px;font-weight:bold;margin:8px 0 15px}
+.track-row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #333;font-size:14px}
+.track-row span:first-child{color:#aaa}
+.track-row span:last-child{text-align:right;font-weight:bold}
+.track-section-title{color:#f5c400;font-weight:bold;margin:20px 0 8px}
+.track-item{padding:11px 0;border-bottom:1px solid #333;font-size:14px}
+.track-item small{display:block;color:#aaa;margin-top:5px}
+.track-step{padding:10px 0 10px 22px;border-left:2px solid #444;position:relative;color:#777;font-size:14px}
+.track-step:before{content:"";position:absolute;left:-6px;top:13px;width:10px;height:10px;border-radius:50%;background:#555}
+.track-step.done{color:#fff;border-left-color:#f5c400}
+.track-step.done:before{background:#f5c400}
+.track-error{display:none;color:#ffbaba;background:#492020;padding:12px;border-radius:8px;margin-top:12px;font-size:13px;line-height:1.5}
+.track-muted{color:#aaa;font-size:13px}
 </style>
 </head>
 <body>
 <div class="wrap">
+
 <header>
 <div class="logo">FIX<span>WASH</span></div>
 <div class="tag">Your Clothes, Our Care.</div>
@@ -52,6 +71,48 @@ footer{text-align:center;color:#777;font-size:12px;padding:20px}
 </header>
 
 <div id="message"></div>
+
+<!-- CUSTOMER ORDER TRACKING -->
+<div class="card track-card">
+<h2>Track Your Order</h2>
+<p class="track-intro">
+অর্ডারের সর্বশেষ অবস্থা জানতে Order ID এবং অর্ডারে দেওয়া ফোন নম্বর লিখুন।
+</p>
+
+<form id="trackForm">
+<label>Order ID</label>
+<input id="trackOrderCode" required placeholder="Example: FW-00001" autocomplete="off">
+
+<label>Registered Phone Number</label>
+<input id="trackPhone" required type="tel" inputmode="tel" placeholder="01XXXXXXXXX" autocomplete="tel">
+
+<button id="trackBtn" type="submit">TRACK ORDER</button>
+</form>
+
+<div id="trackError" class="track-error"></div>
+
+<div id="trackResult" class="track-result">
+<h2>Order Details</h2>
+<div class="track-muted" id="trackId"></div>
+<div><span id="trackStatus" class="track-status"></span></div>
+
+<div class="track-section-title">Order Information</div>
+<div id="trackDetails"></div>
+
+<div class="track-section-title">Garments</div>
+<div id="trackItems"></div>
+
+<div class="track-section-title">Payment Summary</div>
+<div id="trackPayment"></div>
+
+<div class="track-section-title">Order Progress</div>
+<div id="trackTimeline"></div>
+
+<p class="track-muted" style="margin-top:16px">
+Need help? Contact FIXWASH through WhatsApp below.
+</p>
+</div>
+</div>
 
 <form id="orderForm">
 <div class="card">
@@ -154,6 +215,126 @@ cfg.SUPABASE_URL,
 cfg.SUPABASE_PUBLISHABLE_KEY
 );
 
+/* TRACKING SYSTEM */
+const trackForm=document.getElementById("trackForm");
+const trackBtn=document.getElementById("trackBtn");
+const trackError=document.getElementById("trackError");
+const trackResult=document.getElementById("trackResult");
+
+const safe=value=>String(value??"").replace(/[&<>"']/g,ch=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+})[ch]);
+
+const money=n=>"৳"+Number(n||0).toLocaleString("en-BD");
+
+function trackRow(label,value){
+return `<div class="track-row"><span>${safe(label)}</span><span>${safe(value)}</span></div>`;
+}
+
+function renderTracking(data){
+const o=data.order;
+const items=data.items||[];
+
+document.getElementById("trackId").textContent="Order ID: "+(o.order_code||"");
+
+const status=String(o.order_status||"pending").toLowerCase();
+const statusLabels={
+pending:"Order Received",
+processing:"Processing",
+ready:"Ready",
+completed:"Completed",
+cancelled:"Cancelled"
+};
+
+document.getElementById("trackStatus").textContent=
+statusLabels[status]||status.replace(/_/g," ").toUpperCase();
+
+document.getElementById("trackDetails").innerHTML=
+trackRow("Order Date",o.order_date||"—")+
+trackRow("Garments",o.garment_count??items.reduce((s,i)=>s+Number(i.quantity||0),0))+
+trackRow("Delivery Type",o.delivery_type||"—")+
+trackRow("Delivery Status",o.delivery_status||"—");
+
+document.getElementById("trackItems").innerHTML=items.length
+?items.map(i=>`<div class="track-item">
+<strong>${safe(i.garment_name)}</strong>
+<small>Quantity: ${safe(i.quantity)} × ${money(i.unit_price)} = ${money(i.line_total)}</small>
+</div>`).join("")
+:"<p class='track-muted'>Garment details unavailable.</p>";
+
+document.getElementById("trackPayment").innerHTML=
+trackRow("Subtotal",money(o.subtotal))+
+trackRow("Delivery Charge",money(o.delivery_charge))+
+trackRow("Priority Charge",money(o.priority_charge))+
+trackRow("Total Amount",money(o.total_amount))+
+trackRow("Paid",money(o.paid_amount))+
+trackRow("Due",money(o.due_amount))+
+trackRow("Payment Status",o.payment_status||"—");
+
+const stages=["pending","processing","ready","completed"];
+const current=stages.indexOf(status);
+let timeline="";
+
+if(status==="cancelled"){
+timeline='<div class="track-step done">Order Cancelled</div>';
+}else{
+timeline=stages.map((stage,index)=>
+`<div class="track-step ${current>=index?"done":""}">${statusLabels[stage]}</div>`
+).join("");
+
+const deliveryStatus=String(o.delivery_status||"").toLowerCase();
+
+if(deliveryStatus.includes("out")){
+timeline+='<div class="track-step done">Out for Delivery</div>';
+}
+if(deliveryStatus.includes("delivered")){
+timeline+='<div class="track-step done">Delivered</div>';
+}
+}
+
+document.getElementById("trackTimeline").innerHTML=timeline;
+trackResult.style.display="block";
+}
+
+trackForm.addEventListener("submit",async function(e){
+e.preventDefault();
+
+trackError.style.display="none";
+trackResult.style.display="none";
+trackBtn.disabled=true;
+trackBtn.textContent="PLEASE WAIT...";
+
+try{
+const orderCode=document.getElementById("trackOrderCode").value.trim();
+const phone=document.getElementById("trackPhone").value.trim();
+
+const {data,error}=await db.rpc("track_fixwash_order",{
+p_order_code:orderCode,
+p_phone:phone
+});
+
+if(error)throw error;
+
+if(!data||data.error||!data.order){
+trackError.textContent="অর্ডার পাওয়া যায়নি। Order ID ও ফোন নম্বর আবার যাচাই করো।";
+trackError.style.display="block";
+return;
+}
+
+renderTracking(data);
+trackResult.scrollIntoView({behavior:"smooth",block:"start"});
+
+}catch(error){
+console.error("Tracking error:",error);
+trackError.textContent="এই মুহূর্তে অর্ডার ট্র্যাক করা যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করো।";
+trackError.style.display="block";
+}finally{
+trackBtn.disabled=false;
+trackBtn.textContent="TRACK ORDER";
+}
+});
+
+/* EXISTING ORDER FORM */
 let services=[];
 let loaded=false;
 let settings={
@@ -161,8 +342,6 @@ minimum_order:100,
 delivery_charge:60,
 priority_charge:30
 };
-
-const money=n=>"৳"+Number(n||0).toFixed(0);
 
 const slots=[
 {time:"10:00",label:"Morning (10 AM - 12 PM)"},
@@ -192,10 +371,7 @@ let pickupStart=new Date(
 now.getFullYear(),
 now.getMonth(),
 now.getDate(),
-parts[0],
-parts[1],
-0,
-0
+parts[0],parts[1],0,0
 );
 
 if(pickupStart<=now){
@@ -204,7 +380,6 @@ pickupStart.setDate(pickupStart.getDate()+1);
 
 const type=document.querySelector('input[name="delivery"]:checked').value;
 const hours=type==="priority"?24:36;
-
 const dueAt=new Date(pickupStart.getTime()+hours*60*60*1000);
 
 for(let day=0;day<4;day++){
@@ -221,10 +396,7 @@ h,m,0,0
 );
 
 if(slotStart>=dueAt){
-return {
-date:slotStart,
-schedule:slot.label
-};
+return {date:slotStart,schedule:slot.label};
 }
 }
 }
@@ -240,8 +412,7 @@ expectedText.textContent=
 return;
 }
 
-expectedText.textContent=
-formatDate(result.date)+" | "+result.schedule;
+expectedText.textContent=formatDate(result.date)+" | "+result.schedule;
 }
 
 function selectedItems(){
