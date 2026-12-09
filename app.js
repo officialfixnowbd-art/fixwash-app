@@ -1,8 +1,5 @@
-
 async function showOrderDetails(id) {
-  const {data:order,error}=await db.from("orders")
-    .select("*").eq("id",id).single();
-
+  const {data:order,error}=await db.from("orders").select("*").eq("id",id).single();
   if(error)return fail("Could not load order",error);
 
   const [{data:items,error:itemError},{data:customer,error:customerError}]=await Promise.all([
@@ -16,35 +13,29 @@ async function showOrderDetails(id) {
   state.selectedOrder=order;
 
   const hasLocation =
-    order.customer_latitude !== null &&
-    order.customer_latitude !== undefined &&
-    order.customer_longitude !== null &&
-    order.customer_longitude !== undefined &&
+    order.customer_latitude != null &&
+    order.customer_longitude != null &&
     Number.isFinite(Number(order.customer_latitude)) &&
     Number.isFinite(Number(order.customer_longitude));
 
-  const locationSection = can("owner") && hasLocation
-    ? `
-      <section class="panel">
-        <h2>Customer Location</h2>
-        <p><b>Location:</b> Shared by customer</p>
+  const locationHTML = can("owner") ? `
+    <section class="panel">
+      <h2>Customer Location</h2>
+      ${hasLocation ? `
+        <p>Customer has shared their location.</p>
         <p><b>Latitude:</b> ${esc(order.customer_latitude)}</p>
         <p><b>Longitude:</b> ${esc(order.customer_longitude)}</p>
-        <p><b>Shared At:</b> ${esc(dateText(order.location_shared_at))}</p>
-        <a
-          href="https://www.google.com/maps?q=${encodeURIComponent(order.customer_latitude)},${encodeURIComponent(order.customer_longitude)}"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="primary"
-          style="display:inline-block;text-decoration:none;text-align:center;padding:12px 18px;border-radius:8px;margin-top:8px"
-        >📍 View Customer Location on Google Maps</a>
-      </section>`
-    : can("owner")
-      ? `<section class="panel">
-          <h2>Customer Location</h2>
-          <p class="muted">Customer has not shared a location for this order.</p>
-        </section>`
-      : "";
+        <a class="primary" style="display:inline-block;padding:12px;text-decoration:none"
+          target="_blank" rel="noopener"
+          href="https://www.google.com/maps?q=${encodeURIComponent(order.customer_latitude)},${encodeURIComponent(order.customer_longitude)}">
+          Open in Google Maps
+        </a>
+        <p><small>Shared: ${esc(dateText(order.location_shared_at))}</small></p>
+      ` : `
+        <p>Customer has not shared a location for this order.</p>
+      `}
+    </section>
+  ` : "";
 
   pageShell("Order Details",`
     <section class="panel">
@@ -53,9 +44,7 @@ async function showOrderDetails(id) {
       <p><b>Phone:</b> ${esc(customer?.phone||"—")}</p>
       <p><b>Address:</b> ${esc(customer?.address||"—")}</p>
       <p><b>Order Date:</b> ${esc(dateText(order.order_date))}</p>
-
       ${scheduleDetails(order)}
-
       <h3>Order Items</h3>
       ${(items||[]).map(x=>`
         <div class="list-card">
@@ -63,7 +52,6 @@ async function showOrderDetails(id) {
           <span>${num(x.quantity)||1} × ${money(x.unit_price)} = ${money(x.line_total)}</span>
         </div>
       `).join("")||"<p>No items found.</p>"}
-
       <hr>
       <p><b>Total:</b> ${money(order.total_amount)}</p>
       <p><b>Paid:</b> ${money(order.paid_amount)}</p>
@@ -71,13 +59,11 @@ async function showOrderDetails(id) {
       <p><b>Order Status:</b> ${statusPill(order.order_status)}</p>
       <p><b>Payment Status:</b> ${statusPill(order.payment_status)}</p>
       <p><b>Delivery Status:</b> ${statusPill(order.delivery_status)}</p>
-
       <div class="actions">
         ${can("owner","operator")?`<button class="ghost" data-action="receive-payment" data-id="${order.id}">Receive Payment</button>`:""}
         <button class="ghost" data-page="orders">Back to Orders</button>
       </div>
     </section>
-
-    ${locationSection}
+    ${locationHTML}
   `);
 }
