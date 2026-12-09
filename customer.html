@@ -57,9 +57,6 @@ footer{text-align:center;color:#777;font-size:12px;padding:20px}
 .track-step.done:before{background:#f5c400}
 .track-error{display:none;color:#ffbaba;background:#492020;padding:12px;border-radius:8px;margin-top:12px;font-size:13px;line-height:1.5}
 .track-muted{color:#aaa;font-size:13px}
-.location-box{background:#29240d;border:1px solid #806900;border-radius:10px;padding:14px;margin-top:12px}
-.location-status{font-size:13px;color:#aaa;line-height:1.5;margin:10px 0}
-.location-btn{background:#f5c400;color:#111}
 </style>
 </head>
 <body>
@@ -108,12 +105,6 @@ footer{text-align:center;color:#777;font-size:12px;padding:20px}
 <input id="phone" required type="tel" placeholder="01XXXXXXXXX">
 <label>Full Address</label>
 <textarea id="address" required rows="3" placeholder="House, Road, Area, Moghbazar"></textarea>
-
-<div class="location-box">
-<strong style="color:#f5c400">Share Your Location</strong>
-<p class="location-status" id="locationStatus">অর্ডারটি কোথা থেকে করা হচ্ছে তা আমাদের জানাতে location share করতে পারো। এটি optional.</p>
-<button type="button" class="location-btn" id="locationBtn">SHARE MY LOCATION</button>
-</div>
 </div>
 
 <div class="card">
@@ -176,10 +167,6 @@ const cfg=window.FIXWASH_CONFIG||{};
 const msg=document.getElementById("message");
 const btn=document.getElementById("submitBtn");
 const expectedText=document.getElementById("expectedDelivery");
-const locationBtn=document.getElementById("locationBtn");
-const locationStatus=document.getElementById("locationStatus");
-
-let customerLocation=null;
 
 function showMessage(t,c){
 msg.textContent=t;
@@ -194,36 +181,6 @@ return;
 }
 
 const db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY);
-
-/* CUSTOMER LOCATION SHARING */
-locationBtn.addEventListener("click",function(){
-if(!navigator.geolocation){
-locationStatus.textContent="এই browser-এ location sharing support করছে না।";
-return;
-}
-locationBtn.disabled=true;
-locationBtn.textContent="GETTING LOCATION...";
-
-navigator.geolocation.getCurrentPosition(
-function(position){
-customerLocation={
-latitude:position.coords.latitude,
-longitude:position.coords.longitude
-};
-locationStatus.textContent="Location successfully captured. অর্ডার submit করলে location FIXWASH-এর কাছে যাবে।";
-locationBtn.textContent="LOCATION SHARED ✓";
-locationBtn.disabled=false;
-},
-function(error){
-console.error("Location error:",error);
-customerLocation=null;
-locationStatus.textContent="Location পাওয়া যায়নি। Browser permission allow করে আবার চেষ্টা করো। Location share না করেও order করা যাবে।";
-locationBtn.textContent="TRY AGAIN";
-locationBtn.disabled=false;
-},
-{enableHighAccuracy:true,timeout:15000,maximumAge:0}
-);
-});
 
 /* TRACKING SYSTEM */
 const trackForm=document.getElementById("trackForm");
@@ -535,26 +492,6 @@ p_pickup_schedule:pickup.value
 
 if(error)throw error;
 
-/* SAVE CUSTOMER LOCATION AGAINST THE NEW ORDER */
-let locationMessage="";
-if(customerLocation){
-try{
-const {data:locationSaved,error:locationError}=await db.rpc("save_fixwash_order_location",{
-p_order_code:data.order_code,
-p_phone:phone,
-p_latitude:customerLocation.latitude,
-p_longitude:customerLocation.longitude
-});
-if(locationError)throw locationError;
-locationMessage=locationSaved
-?" | Location shared successfully."
-:" | Location could not be saved.";
-}catch(locationError){
-console.error("Location save error:",locationError);
-locationMessage=" | Location could not be saved.";
-}
-}
-
 const deliveryDate=data.expected_delivery_date
 ?formatDate(new Date(data.expected_delivery_date+"T00:00:00"))
 :"";
@@ -565,16 +502,12 @@ showMessage(
 " | Pickup: "+pickup.value+
 " | Expected Delivery: "+deliveryDate+
 " | "+data.expected_delivery_schedule+
-locationMessage+
 " | FIXWASH will contact you.",
 "success"
 );
 
 document.getElementById("orderForm").reset();
 document.querySelectorAll(".qty").forEach(x=>x.value="0");
-customerLocation=null;
-locationStatus.textContent="অর্ডারটি কোথা থেকে করা হচ্ছে তা আমাদের জানাতে location share করতে পারো। এটি optional.";
-locationBtn.textContent="SHARE MY LOCATION";
 updateSummary();
 
 }catch(error){
