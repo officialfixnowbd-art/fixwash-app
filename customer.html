@@ -41,8 +41,6 @@ button:disabled{opacity:.5}
 .whatsapp a{display:inline-block;color:#25D366;font-size:20px;font-weight:bold;text-decoration:none}
 .whatsapp-note{font-size:12px;color:#aaa;margin-top:8px}
 footer{text-align:center;color:#777;font-size:12px;padding:20px}
-
-/* CUSTOMER TRACKING */
 .track-card{border:1px solid #806900;background:#1c1c1c}
 .track-intro{font-size:13px;color:#aaa;line-height:1.6}
 .track-result{display:none;margin-top:18px;padding-top:16px;border-top:1px solid #444}
@@ -59,11 +57,13 @@ footer{text-align:center;color:#777;font-size:12px;padding:20px}
 .track-step.done:before{background:#f5c400}
 .track-error{display:none;color:#ffbaba;background:#492020;padding:12px;border-radius:8px;margin-top:12px;font-size:13px;line-height:1.5}
 .track-muted{color:#aaa;font-size:13px}
+.location-box{background:#29240d;border:1px solid #806900;border-radius:10px;padding:14px;margin-top:12px}
+.location-status{font-size:13px;color:#aaa;line-height:1.5;margin:10px 0}
+.location-btn{background:#f5c400;color:#111}
 </style>
 </head>
 <body>
 <div class="wrap">
-
 <header>
 <div class="logo">FIX<span>WASH</span></div>
 <div class="tag">Your Clothes, Our Care.</div>
@@ -72,45 +72,30 @@ footer{text-align:center;color:#777;font-size:12px;padding:20px}
 
 <div id="message"></div>
 
-<!-- CUSTOMER ORDER TRACKING -->
 <div class="card track-card">
 <h2>Track Your Order</h2>
-<p class="track-intro">
-অর্ডারের সর্বশেষ অবস্থা জানতে Order ID এবং অর্ডারে দেওয়া ফোন নম্বর লিখুন।
-</p>
-
+<p class="track-intro">অর্ডারের সর্বশেষ অবস্থা জানতে Order ID এবং অর্ডারে দেওয়া ফোন নম্বর লিখুন।</p>
 <form id="trackForm">
 <label>Order ID</label>
 <input id="trackOrderCode" required placeholder="Example: FW-00001" autocomplete="off">
-
 <label>Registered Phone Number</label>
 <input id="trackPhone" required type="tel" inputmode="tel" placeholder="01XXXXXXXXX" autocomplete="tel">
-
 <button id="trackBtn" type="submit">TRACK ORDER</button>
 </form>
-
 <div id="trackError" class="track-error"></div>
-
 <div id="trackResult" class="track-result">
 <h2>Order Details</h2>
 <div class="track-muted" id="trackId"></div>
 <div><span id="trackStatus" class="track-status"></span></div>
-
 <div class="track-section-title">Order Information</div>
 <div id="trackDetails"></div>
-
 <div class="track-section-title">Garments</div>
 <div id="trackItems"></div>
-
 <div class="track-section-title">Payment Summary</div>
 <div id="trackPayment"></div>
-
 <div class="track-section-title">Order Progress</div>
 <div id="trackTimeline"></div>
-
-<p class="track-muted" style="margin-top:16px">
-Need help? Contact FIXWASH through WhatsApp below.
-</p>
+<p class="track-muted" style="margin-top:16px">Need help? Contact FIXWASH through WhatsApp below.</p>
 </div>
 </div>
 
@@ -123,6 +108,12 @@ Need help? Contact FIXWASH through WhatsApp below.
 <input id="phone" required type="tel" placeholder="01XXXXXXXXX">
 <label>Full Address</label>
 <textarea id="address" required rows="3" placeholder="House, Road, Area, Moghbazar"></textarea>
+
+<div class="location-box">
+<strong style="color:#f5c400">Share Your Location</strong>
+<p class="location-status" id="locationStatus">অর্ডারটি কোথা থেকে করা হচ্ছে তা আমাদের জানাতে location share করতে পারো। এটি optional.</p>
+<button type="button" class="location-btn" id="locationBtn">SHARE MY LOCATION</button>
+</div>
 </div>
 
 <div class="card">
@@ -134,18 +125,9 @@ Need help? Contact FIXWASH through WhatsApp below.
 <div class="card">
 <h2>Pickup Schedule</h2>
 <p class="note">তোমার সুবিধামতো একটি সময় নির্বাচন করো।</p>
-<label class="schedule">
-<input type="radio" name="pickup" value="Morning (10 AM - 12 PM)" required>
-🌅 Morning — 10 AM to 12 PM
-</label>
-<label class="schedule">
-<input type="radio" name="pickup" value="Afternoon (3 PM - 5 PM)">
-☀️ Afternoon — 3 PM to 5 PM
-</label>
-<label class="schedule">
-<input type="radio" name="pickup" value="Evening (7 PM - 9 PM)">
-🌙 Evening — 7 PM to 9 PM
-</label>
+<label class="schedule"><input type="radio" name="pickup" value="Morning (10 AM - 12 PM)" required> 🌅 Morning — 10 AM to 12 PM</label>
+<label class="schedule"><input type="radio" name="pickup" value="Afternoon (3 PM - 5 PM)"> ☀️ Afternoon — 3 PM to 5 PM</label>
+<label class="schedule"><input type="radio" name="pickup" value="Evening (7 PM - 9 PM)"> 🌙 Evening — 7 PM to 9 PM</label>
 </div>
 
 <div class="card">
@@ -153,7 +135,6 @@ Need help? Contact FIXWASH through WhatsApp below.
 <label class="choice"><input type="radio" name="delivery" value="standard" checked> Standard Delivery</label>
 <label class="choice"><input type="radio" name="delivery" value="priority"> Priority Delivery</label>
 <p class="note" id="deliveryInfo"></p>
-
 <div class="expected" id="expectedBox">
 <strong>Expected Delivery</strong>
 <p id="expectedDelivery" class="note">Pickup Schedule নির্বাচন করলে এখানে সম্ভাব্য Delivery Schedule দেখাবে।</p>
@@ -180,9 +161,7 @@ Need help? Contact FIXWASH through WhatsApp below.
 
 <div class="whatsapp">
 <div class="whatsapp-title">For any query – WhatsApp</div>
-<a href="https://wa.me/8801410393524" target="_blank" rel="noopener">
-☎ 01410393524
-</a>
+<a href="https://wa.me/8801410393524" target="_blank" rel="noopener">☎ 01410393524</a>
 <div class="whatsapp-note">Tap to chat with FIXWASH</div>
 </div>
 
@@ -197,6 +176,10 @@ const cfg=window.FIXWASH_CONFIG||{};
 const msg=document.getElementById("message");
 const btn=document.getElementById("submitBtn");
 const expectedText=document.getElementById("expectedDelivery");
+const locationBtn=document.getElementById("locationBtn");
+const locationStatus=document.getElementById("locationStatus");
+
+let customerLocation=null;
 
 function showMessage(t,c){
 msg.textContent=t;
@@ -210,10 +193,37 @@ showMessage("Website configuration error. Contact FIXWASH.","error");
 return;
 }
 
-const db=window.supabase.createClient(
-cfg.SUPABASE_URL,
-cfg.SUPABASE_PUBLISHABLE_KEY
+const db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY);
+
+/* CUSTOMER LOCATION SHARING */
+locationBtn.addEventListener("click",function(){
+if(!navigator.geolocation){
+locationStatus.textContent="এই browser-এ location sharing support করছে না।";
+return;
+}
+locationBtn.disabled=true;
+locationBtn.textContent="GETTING LOCATION...";
+
+navigator.geolocation.getCurrentPosition(
+function(position){
+customerLocation={
+latitude:position.coords.latitude,
+longitude:position.coords.longitude
+};
+locationStatus.textContent="Location successfully captured. অর্ডার submit করলে location FIXWASH-এর কাছে যাবে।";
+locationBtn.textContent="LOCATION SHARED ✓";
+locationBtn.disabled=false;
+},
+function(error){
+console.error("Location error:",error);
+customerLocation=null;
+locationStatus.textContent="Location পাওয়া যায়নি। Browser permission allow করে আবার চেষ্টা করো। Location share না করেও order করা যাবে।";
+locationBtn.textContent="TRY AGAIN";
+locationBtn.disabled=false;
+},
+{enableHighAccuracy:true,timeout:15000,maximumAge:0}
 );
+});
 
 /* TRACKING SYSTEM */
 const trackForm=document.getElementById("trackForm");
@@ -234,7 +244,6 @@ return `<div class="track-row"><span>${safe(label)}</span><span>${safe(value)}</
 function renderTracking(data){
 const o=data.order;
 const items=data.items||[];
-
 document.getElementById("trackId").textContent="Order ID: "+(o.order_code||"");
 
 const status=String(o.order_status||"pending").toLowerCase();
@@ -283,13 +292,8 @@ timeline=stages.map((stage,index)=>
 ).join("");
 
 const deliveryStatus=String(o.delivery_status||"").toLowerCase();
-
-if(deliveryStatus.includes("out")){
-timeline+='<div class="track-step done">Out for Delivery</div>';
-}
-if(deliveryStatus.includes("delivered")){
-timeline+='<div class="track-step done">Delivered</div>';
-}
+if(deliveryStatus.includes("out"))timeline+='<div class="track-step done">Out for Delivery</div>';
+if(deliveryStatus.includes("delivered"))timeline+='<div class="track-step done">Delivered</div>';
 }
 
 document.getElementById("trackTimeline").innerHTML=timeline;
@@ -298,7 +302,6 @@ trackResult.style.display="block";
 
 trackForm.addEventListener("submit",async function(e){
 e.preventDefault();
-
 trackError.style.display="none";
 trackResult.style.display="none";
 trackBtn.disabled=true;
@@ -307,12 +310,10 @@ trackBtn.textContent="PLEASE WAIT...";
 try{
 const orderCode=document.getElementById("trackOrderCode").value.trim();
 const phone=document.getElementById("trackPhone").value.trim();
-
 const {data,error}=await db.rpc("track_fixwash_order",{
 p_order_code:orderCode,
 p_phone:phone
 });
-
 if(error)throw error;
 
 if(!data||data.error||!data.order){
@@ -320,10 +321,8 @@ trackError.textContent="অর্ডার পাওয়া যায়নি। Or
 trackError.style.display="block";
 return;
 }
-
 renderTracking(data);
 trackResult.scrollIntoView({behavior:"smooth",block:"start"});
-
 }catch(error){
 console.error("Tracking error:",error);
 trackError.textContent="এই মুহূর্তে অর্ডার ট্র্যাক করা যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করো।";
@@ -351,9 +350,7 @@ const slots=[
 
 function formatDate(date){
 return date.toLocaleDateString("en-GB",{
-day:"2-digit",
-month:"short",
-year:"numeric"
+day:"2-digit",month:"short",year:"numeric"
 });
 }
 
@@ -366,17 +363,12 @@ if(!selectedSlot)return null;
 
 const now=new Date();
 const parts=selectedSlot.time.split(":").map(Number);
-
 let pickupStart=new Date(
-now.getFullYear(),
-now.getMonth(),
-now.getDate(),
+now.getFullYear(),now.getMonth(),now.getDate(),
 parts[0],parts[1],0,0
 );
 
-if(pickupStart<=now){
-pickupStart.setDate(pickupStart.getDate()+1);
-}
+if(pickupStart<=now)pickupStart.setDate(pickupStart.getDate()+1);
 
 const type=document.querySelector('input[name="delivery"]:checked').value;
 const hours=type==="priority"?24:36;
@@ -385,19 +377,13 @@ const dueAt=new Date(pickupStart.getTime()+hours*60*60*1000);
 for(let day=0;day<4;day++){
 const deliveryDate=new Date(dueAt);
 deliveryDate.setDate(dueAt.getDate()+day);
-
 for(const slot of slots){
 const [h,m]=slot.time.split(":").map(Number);
 const slotStart=new Date(
-deliveryDate.getFullYear(),
-deliveryDate.getMonth(),
-deliveryDate.getDate(),
-h,m,0,0
+deliveryDate.getFullYear(),deliveryDate.getMonth(),
+deliveryDate.getDate(),h,m,0,0
 );
-
-if(slotStart>=dueAt){
-return {date:slotStart,schedule:slot.label};
-}
+if(slotStart>=dueAt)return {date:slotStart,schedule:slot.label};
 }
 }
 return null;
@@ -405,13 +391,10 @@ return null;
 
 function updateExpectedDelivery(){
 const result=getExpectedDelivery();
-
 if(!result){
-expectedText.textContent=
-"Pickup Schedule নির্বাচন করলে এখানে সম্ভাব্য Delivery Schedule দেখাবে।";
+expectedText.textContent="Pickup Schedule নির্বাচন করলে এখানে সম্ভাব্য Delivery Schedule দেখাবে।";
 return;
 }
-
 expectedText.textContent=formatDate(result.date)+" | "+result.schedule;
 }
 
@@ -419,19 +402,13 @@ function selectedItems(){
 const result=[];
 document.querySelectorAll(".qty").forEach(input=>{
 const qty=parseInt(input.value)||0;
-if(qty>0){
-result.push({
-item_name:input.dataset.name,
-quantity:qty
-});
-}
+if(qty>0)result.push({item_name:input.dataset.name,quantity:qty});
 });
 return result;
 }
 
 function updateSummary(){
 const items=selectedItems();
-
 const subtotal=items.reduce((sum,item)=>{
 const s=services.find(x=>x.item_name===item.item_name);
 return sum+(s?Number(s.price)*item.quantity:0);
@@ -448,8 +425,7 @@ document.getElementById("subtotal").textContent=money(subtotal);
 document.getElementById("delivery").textContent=money(delivery);
 document.getElementById("priority").textContent=money(priority);
 document.getElementById("total").textContent=money(total);
-document.getElementById("minimumInfo").textContent=
-"Minimum order: "+money(settings.minimum_order);
+document.getElementById("minimumInfo").textContent="Minimum order: "+money(settings.minimum_order);
 
 btn.disabled=!loaded||subtotal<Number(settings.minimum_order);
 updateExpectedDelivery();
@@ -469,15 +445,11 @@ if(cr.data&&cr.data.length)settings=cr.data[0];
 
 const container=document.getElementById("services");
 container.innerHTML="";
-
-if(!services.length){
-throw new Error("No active services available");
-}
+if(!services.length)throw new Error("No active services available");
 
 services.forEach(service=>{
 const row=document.createElement("div");
 row.className="item";
-
 const info=document.createElement("div");
 const name=document.createElement("div");
 name.className="item-name";
@@ -496,7 +468,6 @@ qty.min="0";
 qty.max="50";
 qty.value="0";
 qty.dataset.name=service.item_name;
-
 row.append(info,qty);
 container.append(row);
 });
@@ -564,6 +535,26 @@ p_pickup_schedule:pickup.value
 
 if(error)throw error;
 
+/* SAVE CUSTOMER LOCATION AGAINST THE NEW ORDER */
+let locationMessage="";
+if(customerLocation){
+try{
+const {data:locationSaved,error:locationError}=await db.rpc("save_fixwash_order_location",{
+p_order_code:data.order_code,
+p_phone:phone,
+p_latitude:customerLocation.latitude,
+p_longitude:customerLocation.longitude
+});
+if(locationError)throw locationError;
+locationMessage=locationSaved
+?" | Location shared successfully."
+:" | Location could not be saved.";
+}catch(locationError){
+console.error("Location save error:",locationError);
+locationMessage=" | Location could not be saved.";
+}
+}
+
 const deliveryDate=data.expected_delivery_date
 ?formatDate(new Date(data.expected_delivery_date+"T00:00:00"))
 :"";
@@ -574,12 +565,16 @@ showMessage(
 " | Pickup: "+pickup.value+
 " | Expected Delivery: "+deliveryDate+
 " | "+data.expected_delivery_schedule+
+locationMessage+
 " | FIXWASH will contact you.",
 "success"
 );
 
 document.getElementById("orderForm").reset();
 document.querySelectorAll(".qty").forEach(x=>x.value="0");
+customerLocation=null;
+locationStatus.textContent="অর্ডারটি কোথা থেকে করা হচ্ছে তা আমাদের জানাতে location share করতে পারো। এটি optional.";
+locationBtn.textContent="SHARE MY LOCATION";
 updateSummary();
 
 }catch(error){
