@@ -33,6 +33,7 @@ input,textarea{width:100%;padding:13px;margin:7px 0 13px;border-radius:8px;borde
 .expected strong{color:#f5c400}
 button{width:100%;padding:15px;border:0;border-radius:9px;background:#f5c400;color:#111;font-weight:900;font-size:16px;cursor:pointer}
 button:disabled{opacity:.5}
+.secondary{background:#29240d;color:#f5c400;border:1px solid #806900;margin-top:8px}
 #message{padding:13px;border-radius:8px;margin-bottom:14px;display:none;line-height:1.5}
 .success{background:#173d25;color:#a8f0bb}
 .error{background:#492020;color:#ffbaba}
@@ -57,10 +58,17 @@ footer{text-align:center;color:#777;font-size:12px;padding:20px}
 .track-step.done:before{background:#f5c400}
 .track-error{display:none;color:#ffbaba;background:#492020;padding:12px;border-radius:8px;margin-top:12px;font-size:13px;line-height:1.5}
 .track-muted{color:#aaa;font-size:13px}
+.member-card{border:1px solid #806900;background:linear-gradient(145deg,#211d0c,#1c1c1c)}
+.member-highlight{font-size:24px;font-weight:900;color:#f5c400;margin:8px 0}
+.member-benefit{font-size:13px;color:#ddd;line-height:1.8}
+.member-status{font-size:13px;padding:11px;border-radius:8px;background:#29240d;color:#f5c400;margin:10px 0;line-height:1.6}
+.member-id{font-size:17px;font-weight:bold;letter-spacing:1px;color:#f5c400;word-break:break-all}
+.discount-line{color:#8be0a3!important}
 </style>
 </head>
 <body>
 <div class="wrap">
+
 <header>
 <div class="logo">FIX<span>WASH</span></div>
 <div class="tag">Your Clothes, Our Care.</div>
@@ -69,6 +77,7 @@ footer{text-align:center;color:#777;font-size:12px;padding:20px}
 
 <div id="message"></div>
 
+<!-- ORDER TRACKING -->
 <div class="card track-card">
 <h2>Track Your Order</h2>
 <p class="track-intro">অর্ডারের সর্বশেষ অবস্থা জানতে Order ID এবং অর্ডারে দেওয়া ফোন নম্বর লিখুন।</p>
@@ -97,6 +106,8 @@ footer{text-align:center;color:#777;font-size:12px;padding:20px}
 </div>
 
 <form id="orderForm">
+
+<!-- CUSTOMER INFORMATION -->
 <div class="card">
 <h2>Customer Information</h2>
 <label>Full Name</label>
@@ -107,12 +118,48 @@ footer{text-align:center;color:#777;font-size:12px;padding:20px}
 <textarea id="address" required rows="3" placeholder="House, Road, Area, Moghbazar"></textarea>
 </div>
 
+<!-- FIXWASH PLUS MEMBERSHIP -->
+<div class="card member-card">
+<h2>⭐ FIXWASH PLUS Membership</h2>
+<div class="member-highlight">৳100 / 1 Year</div>
+<p class="member-benefit">
+✔ প্রথম ১০০ জন সদস্যের জন্য<br>
+✔ ৳৩০০-এর নিচের অর্ডারে Flat 5% Discount<br>
+✔ ৳৩০০ বা তার বেশি অর্ডারে Free Pickup & Delivery<br>
+✔ শুধুমাত্র FIXWASH-এর Local Service Area-তে প্রযোজ্য
+</p>
+
+<div class="member-status">
+Membership নিলে এক বছরের জন্য সুবিধাগুলো উপভোগ করতে পারবে।
+Payment করার পর FIXWASH কর্তৃপক্ষ Membership Active করবে।
+</div>
+
+<button type="button" id="registerMemberBtn" class="secondary">REGISTER FOR MEMBERSHIP – ৳100</button>
+
+<div id="registrationResult" style="display:none;margin-top:12px">
+<p class="note">তোমার Membership ID:</p>
+<div class="member-id" id="generatedMemberId"></div>
+<p class="note">এই ID সংরক্ষণ করো। ৳১০০ Membership Fee পরিশোধ করে FIXWASH-এর সঙ্গে যোগাযোগ করো। Owner Payment Confirm করলে Membership Active হবে।</p>
+</div>
+
+<hr style="border-color:#444;margin:18px 0">
+
+<label>Already a Member? Enter Membership ID</label>
+<input id="membershipId" placeholder="Example: FWPLUS-XXXXXXXX" autocomplete="off">
+<button type="button" id="verifyMemberBtn" class="secondary">VERIFY MEMBERSHIP</button>
+<div id="membershipStatus" class="member-status">
+Membership ব্যবহার করতে ID Verify করো। অর্ডারের ফোন নম্বর Membership-এর ফোন নম্বরের সঙ্গে মিলতে হবে।
+</div>
+</div>
+
+<!-- GARMENTS -->
 <div class="card">
 <h2>Select Your Garments</h2>
 <p class="note">এক অর্ডারে একাধিক পোশাক নির্বাচন করতে পারবে।</p>
 <div id="services">Loading services...</div>
 </div>
 
+<!-- PICKUP -->
 <div class="card">
 <h2>Pickup Schedule</h2>
 <p class="note">তোমার সুবিধামতো একটি সময় নির্বাচন করো।</p>
@@ -121,6 +168,7 @@ footer{text-align:center;color:#777;font-size:12px;padding:20px}
 <label class="schedule"><input type="radio" name="pickup" value="Evening (7 PM - 9 PM)"> 🌙 Evening — 7 PM to 9 PM</label>
 </div>
 
+<!-- DELIVERY TYPE -->
 <div class="card">
 <h2>Delivery Type</h2>
 <label class="choice"><input type="radio" name="delivery" value="standard" checked> Standard Delivery</label>
@@ -132,16 +180,20 @@ footer{text-align:center;color:#777;font-size:12px;padding:20px}
 </div>
 </div>
 
+<!-- SUMMARY -->
 <div class="card summary">
 <h2>Order Summary</h2>
 <p><span>Garments</span><strong id="count">0</strong></p>
 <p><span>Subtotal</span><strong id="subtotal">৳0</strong></p>
+<p id="discountRow" style="display:none" class="discount-line"><span>Membership Discount</span><strong id="discount">-৳0</strong></p>
 <p><span>Delivery Charge</span><strong id="delivery">৳60</strong></p>
 <p><span>Priority Charge</span><strong id="priority">৳0</strong></p>
 <p class="total"><span>Total</span><strong id="total">৳60</strong></p>
 <p class="note" id="minimumInfo"></p>
+<p class="note" id="memberSummaryNote"></p>
 </div>
 
+<!-- PAYMENT -->
 <div class="card">
 <h2>Payment Method</h2>
 <p>Cash on Delivery</p>
@@ -180,13 +232,10 @@ showMessage("Website configuration error. Contact FIXWASH.","error");
 return;
 }
 
-const db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY);
-
-/* TRACKING SYSTEM */
-const trackForm=document.getElementById("trackForm");
-const trackBtn=document.getElementById("trackBtn");
-const trackError=document.getElementById("trackError");
-const trackResult=document.getElementById("trackResult");
+const db=window.supabase.createClient(
+cfg.SUPABASE_URL,
+cfg.SUPABASE_PUBLISHABLE_KEY
+);
 
 const safe=value=>String(value??"").replace(/[&<>"']/g,ch=>({
 "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
@@ -198,9 +247,144 @@ function trackRow(label,value){
 return `<div class="track-row"><span>${safe(label)}</span><span>${safe(value)}</span></div>`;
 }
 
+/* MEMBERSHIP STATE */
+let activeMembership=null;
+
+const membershipInput=document.getElementById("membershipId");
+const membershipStatus=document.getElementById("membershipStatus");
+const registerBtn=document.getElementById("registerMemberBtn");
+const verifyBtn=document.getElementById("verifyMemberBtn");
+
+function setMembershipMessage(text,success){
+membershipStatus.textContent=text;
+membershipStatus.style.background=success?"#173d25":"#29240d";
+membershipStatus.style.color=success?"#a8f0bb":"#f5c400";
+}
+
+function clearMembership(){
+activeMembership=null;
+setMembershipMessage("Membership Verify করা হয়নি।",false);
+updateSummary();
+}
+
+/* REGISTER MEMBERSHIP */
+registerBtn.addEventListener("click",async()=>{
+const customerName=document.getElementById("name").value.trim();
+const customerPhone=document.getElementById("phone").value.trim();
+
+if(!customerName||!customerPhone){
+setMembershipMessage("প্রথমে Customer Information-এ Name ও Phone Number দাও।",false);
+return;
+}
+
+registerBtn.disabled=true;
+registerBtn.textContent="PLEASE WAIT...";
+
+try{
+const {data,error}=await db.rpc("register_fixwash_membership",{
+p_customer_name:customerName,
+p_phone:customerPhone
+});
+
+if(error)throw error;
+
+const result=Array.isArray(data)?data[0]:data;
+const membershipId=result?.membership_id||result?.id;
+
+if(!membershipId){
+throw new Error(result?.message||"Membership ID পাওয়া যায়নি।");
+}
+
+document.getElementById("generatedMemberId").textContent=membershipId;
+document.getElementById("registrationResult").style.display="block";
+membershipInput.value=membershipId;
+
+setMembershipMessage(
+"Registration সফল হয়েছে। Membership Fee ৳100 Payment করে FIXWASH কর্তৃপক্ষের Confirmation নাও। Payment Confirm না হওয়া পর্যন্ত Membership Active হবে না।",
+true
+);
+
+}catch(error){
+console.error("Membership registration:",error);
+setMembershipMessage(error.message||"Registration করা যায়নি। আবার চেষ্টা করো।",false);
+}finally{
+registerBtn.disabled=false;
+registerBtn.textContent="REGISTER FOR MEMBERSHIP – ৳100";
+}
+});
+
+/* VERIFY MEMBERSHIP */
+verifyBtn.addEventListener("click",async()=>{
+const id=membershipInput.value.trim();
+const phone=document.getElementById("phone").value.trim();
+
+if(!id||!phone){
+setMembershipMessage("Membership ID এবং Customer Phone Number দাও।",false);
+return;
+}
+
+verifyBtn.disabled=true;
+verifyBtn.textContent="VERIFYING...";
+
+try{
+const {data,error}=await db.rpc("validate_fixwash_membership",{
+p_membership_id:id,
+p_phone:phone
+});
+
+if(error)throw error;
+
+if(!data||data.success!==true){
+activeMembership=null;
+updateSummary();
+setMembershipMessage(data?.message||"Membership ID সঠিক নয় অথবা Active নয়।",false);
+return;
+}
+
+activeMembership={
+membership_id:data.membership_id,
+customer_name:data.customer_name,
+expires_at:data.expires_at
+};
+
+setMembershipMessage(
+"✓ Membership Active! ID: "+data.membership_id+
+" | Valid until: "+new Date(data.expires_at).toLocaleDateString("en-GB"),
+true
+);
+
+updateSummary();
+
+}catch(error){
+console.error("Membership verification:",error);
+activeMembership=null;
+updateSummary();
+setMembershipMessage(error.message||"Membership Verify করা যাচ্ছে না।",false);
+}finally{
+verifyBtn.disabled=false;
+verifyBtn.textContent="VERIFY MEMBERSHIP";
+}
+});
+
+/* Clear verification if ID or phone changes */
+membershipInput.addEventListener("input",()=>{
+if(activeMembership)clearMembership();
+});
+
+document.getElementById("phone").addEventListener("input",()=>{
+if(activeMembership)clearMembership();
+});
+
+/* TRACKING SYSTEM */
+const trackForm=document.getElementById("trackForm");
+const trackBtn=document.getElementById("trackBtn");
+const trackError=document.getElementById("trackError");
+const trackResult=document.getElementById("trackResult");
+
 function renderTracking(data){
 const o=data.order;
 const items=data.items||[];
+
 document.getElementById("trackId").textContent="Order ID: "+(o.order_code||"");
 
 const status=String(o.order_status||"pending").toLowerCase();
@@ -228,14 +412,29 @@ document.getElementById("trackItems").innerHTML=items.length
 </div>`).join("")
 :"<p class='track-muted'>Garment details unavailable.</p>";
 
-document.getElementById("trackPayment").innerHTML=
-trackRow("Subtotal",money(o.subtotal))+
+let paymentHTML=
+trackRow("Subtotal",money(o.subtotal));
+
+if(Number(o.discount_amount||0)>0){
+paymentHTML+=trackRow("Membership Discount","-"+money(o.discount_amount));
+}
+
+paymentHTML+=
 trackRow("Delivery Charge",money(o.delivery_charge))+
 trackRow("Priority Charge",money(o.priority_charge))+
 trackRow("Total Amount",money(o.total_amount))+
 trackRow("Paid",money(o.paid_amount))+
 trackRow("Due",money(o.due_amount))+
 trackRow("Payment Status",o.payment_status||"—");
+
+if(o.membership_id){
+paymentHTML+=trackRow("Membership ID",o.membership_id);
+if(o.membership_delivery_free){
+paymentHTML+=trackRow("Membership Benefit","Free Pickup & Delivery");
+}
+}
+
+document.getElementById("trackPayment").innerHTML=paymentHTML;
 
 const stages=["pending","processing","ready","completed"];
 const current=stages.indexOf(status);
@@ -267,10 +466,12 @@ trackBtn.textContent="PLEASE WAIT...";
 try{
 const orderCode=document.getElementById("trackOrderCode").value.trim();
 const phone=document.getElementById("trackPhone").value.trim();
+
 const {data,error}=await db.rpc("track_fixwash_order",{
 p_order_code:orderCode,
 p_phone:phone
 });
+
 if(error)throw error;
 
 if(!data||data.error||!data.order){
@@ -278,8 +479,10 @@ trackError.textContent="অর্ডার পাওয়া যায়নি। Or
 trackError.style.display="block";
 return;
 }
+
 renderTracking(data);
 trackResult.scrollIntoView({behavior:"smooth",block:"start"});
+
 }catch(error){
 console.error("Tracking error:",error);
 trackError.textContent="এই মুহূর্তে অর্ডার ট্র্যাক করা যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করো।";
@@ -290,9 +493,10 @@ trackBtn.textContent="TRACK ORDER";
 }
 });
 
-/* EXISTING ORDER FORM */
+/* ORDER FORM */
 let services=[];
 let loaded=false;
+
 let settings={
 minimum_order:100,
 delivery_charge:60,
@@ -320,6 +524,7 @@ if(!selectedSlot)return null;
 
 const now=new Date();
 const parts=selectedSlot.time.split(":").map(Number);
+
 let pickupStart=new Date(
 now.getFullYear(),now.getMonth(),now.getDate(),
 parts[0],parts[1],0,0
@@ -334,12 +539,14 @@ const dueAt=new Date(pickupStart.getTime()+hours*60*60*1000);
 for(let day=0;day<4;day++){
 const deliveryDate=new Date(dueAt);
 deliveryDate.setDate(dueAt.getDate()+day);
+
 for(const slot of slots){
 const [h,m]=slot.time.split(":").map(Number);
 const slotStart=new Date(
 deliveryDate.getFullYear(),deliveryDate.getMonth(),
 deliveryDate.getDate(),h,m,0,0
 );
+
 if(slotStart>=dueAt)return {date:slotStart,schedule:slot.label};
 }
 }
@@ -348,24 +555,35 @@ return null;
 
 function updateExpectedDelivery(){
 const result=getExpectedDelivery();
+
 if(!result){
 expectedText.textContent="Pickup Schedule নির্বাচন করলে এখানে সম্ভাব্য Delivery Schedule দেখাবে।";
 return;
 }
+
 expectedText.textContent=formatDate(result.date)+" | "+result.schedule;
 }
 
 function selectedItems(){
 const result=[];
+
 document.querySelectorAll(".qty").forEach(input=>{
 const qty=parseInt(input.value)||0;
-if(qty>0)result.push({item_name:input.dataset.name,quantity:qty});
+if(qty>0){
+result.push({
+item_name:input.dataset.name,
+quantity:qty
 });
+}
+});
+
 return result;
 }
 
-function updateSummary(){
+/* PRICE CALCULATION */
+function calculatePrices(){
 const items=selectedItems();
+
 const subtotal=items.reduce((sum,item)=>{
 const s=services.find(x=>x.item_name===item.item_name);
 return sum+(s?Number(s.price)*item.quantity:0);
@@ -373,21 +591,62 @@ return sum+(s?Number(s.price)*item.quantity:0);
 
 const count=items.reduce((sum,item)=>sum+item.quantity,0);
 const type=document.querySelector('input[name="delivery"]:checked').value;
-const delivery=Number(settings.delivery_charge);
-const priority=type==="priority"?Number(settings.priority_charge):0;
-const total=subtotal+delivery+priority;
 
-document.getElementById("count").textContent=count;
-document.getElementById("subtotal").textContent=money(subtotal);
-document.getElementById("delivery").textContent=money(delivery);
-document.getElementById("priority").textContent=money(priority);
-document.getElementById("total").textContent=money(total);
-document.getElementById("minimumInfo").textContent="Minimum order: "+money(settings.minimum_order);
+let delivery=Number(settings.delivery_charge);
+let priority=type==="priority"?Number(settings.priority_charge):0;
+let discount=0;
+let freeDelivery=false;
 
-btn.disabled=!loaded||subtotal<Number(settings.minimum_order);
+if(activeMembership){
+if(subtotal>=300){
+delivery=0;
+discount=0;
+freeDelivery=true;
+}else{
+discount=Number((subtotal*0.05).toFixed(2));
+}
+}
+
+const total=Math.max(0,subtotal-discount+delivery+priority);
+
+return {items,subtotal,count,delivery,priority,discount,freeDelivery,total};
+}
+
+function updateSummary(){
+const p=calculatePrices();
+
+document.getElementById("count").textContent=p.count;
+document.getElementById("subtotal").textContent=money(p.subtotal);
+document.getElementById("discount").textContent="-"+money(p.discount);
+document.getElementById("delivery").textContent=p.freeDelivery?"FREE":money(p.delivery);
+document.getElementById("priority").textContent=money(p.priority);
+document.getElementById("total").textContent=money(p.total);
+
+document.getElementById("discountRow").style.display=
+p.discount>0?"flex":"none";
+
+document.getElementById("minimumInfo").textContent=
+"Minimum order: "+money(settings.minimum_order);
+
+let memberNote="";
+
+if(activeMembership){
+memberNote=p.freeDelivery
+?"✓ FIXWASH PLUS: Free Pickup & Delivery applied. 5% discount does not apply to orders ৳300 or above."
+:p.discount>0
+?"✓ FIXWASH PLUS: 5% Membership Discount applied."
+:"✓ FIXWASH PLUS Active. Membership benefit will apply when you select garments.";
+}else{
+memberNote="FIXWASH PLUS members enjoy 5% discount below ৳300 or Free Pickup & Delivery on ৳300+ orders.";
+}
+
+document.getElementById("memberSummaryNote").textContent=memberNote;
+
+btn.disabled=!loaded||p.subtotal<Number(settings.minimum_order);
 updateExpectedDelivery();
 }
 
+/* LOAD SERVICES AND SETTINGS */
 try{
 const [sr,cr]=await Promise.all([
 db.rpc("get_customer_services"),
@@ -398,16 +657,20 @@ if(sr.error)throw sr.error;
 if(cr.error)throw cr.error;
 
 services=sr.data||[];
+
 if(cr.data&&cr.data.length)settings=cr.data[0];
 
 const container=document.getElementById("services");
 container.innerHTML="";
+
 if(!services.length)throw new Error("No active services available");
 
 services.forEach(service=>{
 const row=document.createElement("div");
 row.className="item";
+
 const info=document.createElement("div");
+
 const name=document.createElement("div");
 name.className="item-name";
 name.textContent=service.item_name;
@@ -425,6 +688,7 @@ qty.min="0";
 qty.max="50";
 qty.value="0";
 qty.dataset.name=service.item_name;
+
 row.append(info,qty);
 container.append(row);
 });
@@ -441,6 +705,7 @@ console.error(error);
 showMessage(error.message||"Services load failed.","error");
 }
 
+/* LIVE SUMMARY UPDATES */
 document.getElementById("services").addEventListener("input",updateSummary);
 
 document.querySelectorAll('input[name="delivery"]').forEach(el=>{
@@ -451,6 +716,7 @@ document.querySelectorAll('input[name="pickup"]').forEach(el=>{
 el.addEventListener("change",updateExpectedDelivery);
 });
 
+/* SUBMIT ORDER */
 document.getElementById("orderForm").addEventListener("submit",async function(e){
 e.preventDefault();
 msg.style.display="none";
@@ -458,21 +724,16 @@ msg.style.display="none";
 const name=document.getElementById("name").value.trim();
 const phone=document.getElementById("phone").value.trim();
 const address=document.getElementById("address").value.trim();
-const items=selectedItems();
 const type=document.querySelector('input[name="delivery"]:checked').value;
 const pickup=document.querySelector('input[name="pickup"]:checked');
+const p=calculatePrices();
 
-if(!name||!phone||!address||!items.length||!pickup){
+if(!name||!phone||!address||!p.items.length||!pickup){
 showMessage("সব তথ্য পূরণ করো, পোশাক ও Pickup Schedule নির্বাচন করো।","error");
 return;
 }
 
-const subtotal=items.reduce((sum,item)=>{
-const s=services.find(x=>x.item_name===item.item_name);
-return sum+(s?Number(s.price)*item.quantity:0);
-},0);
-
-if(subtotal<Number(settings.minimum_order)){
+if(p.subtotal<Number(settings.minimum_order)){
 showMessage("Minimum order "+money(settings.minimum_order),"error");
 return;
 }
@@ -481,43 +742,63 @@ btn.disabled=true;
 btn.textContent="Submitting...";
 
 try{
-const {data,error}=await db.rpc("place_customer_order_scheduled",{
+const {data,error}=await db.rpc("place_customer_order_scheduled_with_membership",{
 p_customer_name:name,
 p_phone:phone,
 p_address:address,
-p_items:items,
+p_items:p.items,
 p_delivery_type:type,
-p_pickup_schedule:pickup.value
+p_pickup_schedule:pickup.value,
+p_membership_id:activeMembership?activeMembership.membership_id:null
 });
 
 if(error)throw error;
 
-const deliveryDate=data.expected_delivery_date
-?formatDate(new Date(data.expected_delivery_date+"T00:00:00"))
+const result=Array.isArray(data)?data[0]:data;
+
+if(!result||!result.order_code){
+throw new Error(result?.message||"Order confirmation পাওয়া যায়নি।");
+}
+
+const deliveryDate=result.expected_delivery_date
+?formatDate(new Date(result.expected_delivery_date+"T00:00:00"))
 :"";
 
-showMessage(
-"Order successful! Order ID: "+data.order_code+
-" | Total: "+money(data.total_amount)+
+let confirmation=
+"Order successful! Order ID: "+result.order_code+
+" | Total: "+money(result.total_amount)+
 " | Pickup: "+pickup.value+
 " | Expected Delivery: "+deliveryDate+
-" | "+data.expected_delivery_schedule+
-" | FIXWASH will contact you.",
-"success"
-);
+" | "+(result.expected_delivery_schedule||"")+
+" | FIXWASH will contact you.";
 
+if(result.discount_amount>0){
+confirmation+=" | Membership Discount: "+money(result.discount_amount);
+}
+
+if(result.membership_delivery_free){
+confirmation+=" | Free Pickup & Delivery applied.";
+}
+
+showMessage(confirmation,"success");
+
+/* Reset order fields, retain membership verification */
 document.getElementById("orderForm").reset();
+membershipInput.value=activeMembership?activeMembership.membership_id:"";
+
 document.querySelectorAll(".qty").forEach(x=>x.value="0");
+
 updateSummary();
 
 }catch(error){
-console.error(error);
+console.error("Order submit error:",error);
 showMessage(error.message||"Order submit failed. Try again.","error");
 }finally{
 btn.textContent="Place Order";
 updateSummary();
 }
 });
+
 })();
 </script>
 </body>
