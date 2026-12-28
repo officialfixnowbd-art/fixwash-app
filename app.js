@@ -1,5 +1,7 @@
+
 /* FIXWASH | FIXHUB - Complete Operations App
    Owner / Operator / Rider | Bangladesh Time
+   FIXWASH PLUS Membership Management Added
 */
 (() => {
   "use strict";
@@ -195,6 +197,7 @@
       ["activity", "Activity Log", ["owner", "operator", "rider"]],
       ["services", "Services & Prices", ["owner"]],
       ["payments", "Payments", ["owner"]],
+      ["memberships", "FIXWASH PLUS", ["owner"]],
       ["expenses", "Expenses", ["owner"]],
       ["settings", "Business Settings", ["owner"]]
     ];
@@ -216,6 +219,7 @@
       if (p === "activity") return await activityPage();
       if (p === "services" && can("owner")) return await servicesPage();
       if (p === "payments" && can("owner")) return await paymentsPage();
+      if (p === "memberships" && can("owner")) return await membershipsPage();
       if (p === "expenses" && can("owner")) return await expensesPage();
       if (p === "settings" && can("owner")) return await settingsPage();
       return dashboard();
@@ -324,6 +328,7 @@
           <button class="primary" data-page="orders">Create Order</button>
           <button class="ghost" data-page="delivery">Operations</button>
           <button class="ghost" data-page="activity">Activity Log</button>
+          <button class="ghost" data-page="memberships">FIXWASH PLUS</button>
         </div>
       </section>
     `);
@@ -717,6 +722,7 @@
         `).join("")}
         <hr>
         <p>Total ${money(o.total_amount)} · Paid ${money(o.paid_amount)} · Due ${money(o.due_amount)}</p>
+        ${o.membership_id ? `<p>FIXWASH PLUS: ${esc(o.membership_id)} · Discount ${money(o.discount_amount)} · Free delivery ${o.membership_delivery_free ? "Yes" : "No"}</p>` : ""}
         <p>Order ${pill(o.order_status)} Payment ${pill(o.payment_status)} Delivery ${pill(o.delivery_status)}</p>
         ${can("owner") ? btn("Receive Payment", "payment-for-order", o.id, "primary") : ""}
         <button class="ghost" data-page="orders">Back</button>
@@ -1127,6 +1133,157 @@
     });
   }
 
+  /* FIXWASH PLUS MEMBERSHIP MANAGEMENT */
+
+  async function membershipsPage() {
+    if (!can("owner")) {
+      return notice("Only owner can access memberships.", "error");
+    }
+
+    const {data, error} = await db
+      .from("fixwash_memberships")
+      .select("*")
+      .order("created_at", {ascending: false});
+
+    if (error) throw error;
+
+    const rows = data || [];
+    const now = new Date();
+
+    const active = rows.filter(m =>
+      m.payment_status === "paid" &&
+      m.status === "active" &&
+      m.expires_at &&
+      new Date(m.expires_at) > now
+    ).length;
+
+    const pending = rows.filter(m =>
+      m.payment_status === "pending" &&
+      m.status === "pending"
+    ).length;
+
+    const expired = rows.filter(m =>
+      m.status === "expired" ||
+      (m.status === "active" && m.expires_at &&
+        new Date(m.expires_at) <= now)
+    ).length;
+
+    const paid = rows.filter(m => m.payment_status === "paid").length;
+
+    page("FIXWASH PLUS", `
+      <section class="panel">
+        <h2>Membership Overview</h2>
+        <p>FIXWASH PLUS · ৳100 · 1 Year Validity</p>
+        <p>First 100 paid members only.</p>
+        <div class="stat-grid">
+          <article class="stat-card">
+            <small>Total Registered</small>
+            <h2>${rows.length}</h2>
+          </article>
+          <article class="stat-card">
+            <small>Paid Members</small>
+            <h2>${paid}</h2>
+          </article>
+          <article class="stat-card">
+            <small>Active Members</small>
+            <h2>${active}</h2>
+          </article>
+          <article class="stat-card">
+            <small>Pending Payment</small>
+            <h2>${pending}</h2>
+          </article>
+          <article class="stat-card">
+            <small>Expired</small>
+            <h2>${expired}</h2>
+          </article>
+          <article class="stat-card">
+            <small>Remaining Slots</small>
+            <h2>${Math.max(0, 100 - paid)}</h2>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Membership List (${rows.length})</h2>
+        ${field("Search member", inp("membership-search", "search", "Name, phone or Membership ID"))}
+        <div id="membership-list">
+          ${membershipRows(rows)}
+        </div>
+      </section>
+    `);
+
+    $("membership-search").addEventListener("input", e => {
+      const q = e.target.value.trim().toLowerCase();
+      const filtered = rows.filter(m =>
+        [m.customer_name, m.phone, m.membership_id]
+          .some(v => String(v || "").toLowerCase().includes(q))
+      );
+      $("membership-list").innerHTML = membershipRows(filtered);
+    });
+  }
+
+  function membershipRows(rows) {
+    const now = new Date();
+
+    return rows.map(m => {
+      const isExpired = m.status === "active" &&
+        m.expires_at &&
+        new Date(m.expires_at) <= now;
+
+      const displayStatus = isExpired ? "expired" : m.status;
+
+      return `
+        <article class="list-card">
+          <div>
+            <b>${esc(m.customer_name)}</b>
+            <small>Phone: ${esc(m.phone)}</small>
+            <small>Membership ID: <b>${esc(m.membership_id)}</b></small>
+            <small>Fee: ${money(m.membership_fee)}</small>
+            <small>Payment: ${pill(m.payment_status)}</small>
+            <small>Membership: ${pill(displayStatus)}</small>
+            <small>Registered: ${dateTime(m.purchased_at || m.created_at)}</small>
+            <small>Activated: ${dateTime(m.starts_at)}</small>
+            <small>Expires: ${dateTime(m.expires_at)}</small>
+          </div>
+          ${m.payment_status === "pending" && m.status === "pending"
+            ? btn("Confirm Payment & Activate", "activate-membership", m.membership_id, "primary")
+            : ""}
+        </article>
+      `;
+    }).join("") || "<p>No memberships found.</p>";
+  }
+
+  async function activateMembership(id) {
+    if (!can("owner")) {
+      return notice("Only owner can activate memberships.", "error");
+    }
+
+    const confirmed = window.confirm(
+      "Confirm that ৳100 payment has been received for this member?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+      const {data, error} = await db.rpc(
+        "activate_fixwash_membership",
+        {p_membership_id: id}
+      );
+
+      if (error) throw error;
+
+      if (data?.success === false) {
+        return notice(data.message || "Membership activation failed.", "error");
+      }
+
+      notice("FIXWASH PLUS membership activated successfully.");
+      await membershipsPage();
+
+    } catch (e) {
+      fail("Membership activation failed", e);
+    }
+  }
+
   async function expensesPage() {
     const {data, error} = await db.from("business_expenses")
       .select("*").order("expense_date", {ascending: false});
@@ -1243,6 +1400,7 @@
       case "workflow": workflow(id); break;
       case "toggle-service": toggleService(id); break;
       case "payment-for-order": openPage("payments"); break;
+      case "activate-membership": activateMembership(id); break;
       default:
         if ([
           "assign-pickup", "assign-delivery", "pickup-received",
