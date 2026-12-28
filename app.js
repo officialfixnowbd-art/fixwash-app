@@ -1,18 +1,23 @@
 
 /* FIXWASH | FIXHUB - Complete Operations App
    Owner / Operator / Rider | Bangladesh Time
-   FIXWASH PLUS Membership Management Added
+   FIXWASH PLUS Membership Management
 */
 (() => {
   "use strict";
 
   const cfg = window.FIXWASH_CONFIG || {};
+
   if (!window.supabase || !cfg.SUPABASE_URL || !cfg.SUPABASE_PUBLISHABLE_KEY) {
     document.body.innerHTML = '<main style="padding:24px;background:#111;color:white"><h2>FIXWASH setup error</h2><p>Check config.js and Supabase CDN.</p></main>';
     return;
   }
 
-  const db = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_PUBLISHABLE_KEY);
+  const db = window.supabase.createClient(
+    cfg.SUPABASE_URL,
+    cfg.SUPABASE_PUBLISHABLE_KEY
+  );
+
   const $ = id => document.getElementById(id);
   const TZ = "Asia/Dhaka";
 
@@ -25,7 +30,8 @@
     riders: [],
     orders: [],
     delivery: [],
-    settings: null
+    settings: null,
+    memberships: []
   };
 
   const money = n => "৳" + Number(n || 0).toLocaleString("en-BD", {maximumFractionDigits: 2});
@@ -33,6 +39,7 @@
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[c]));
+
   const errText = e => e?.message || String(e || "Unknown error");
   const can = (...roles) => roles.includes(state.profile?.role);
 
@@ -59,10 +66,9 @@
   }
 
   function today() {
-    const p = new Intl.DateTimeFormat("en-CA", {
+    return new Intl.DateTimeFormat("en-CA", {
       timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit"
     }).format(new Date());
-    return p;
   }
 
   function slotText(s) {
@@ -79,7 +85,9 @@
     }).formatToParts(new Date());
 
     const p = {};
-    parts.forEach(x => { if (x.type !== "literal") p[x.type] = x.value; });
+    parts.forEach(x => {
+      if (x.type !== "literal") p[x.type] = x.value;
+    });
 
     const now = new Date(Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second));
     let pickup = new Date(Date.UTC(+p.year, +p.month - 1, +p.day, slot.hour));
@@ -106,6 +114,7 @@
         }
       }
     }
+
     return null;
   }
 
@@ -147,7 +156,10 @@
   }
 
   function page(title, html) {
-    state.page = title.toLowerCase().replace(/\s+/g, "-");
+    state.page = title === "FIXWASH PLUS"
+      ? "memberships"
+      : title.toLowerCase().replace(/\s+/g, "-");
+
     $("page-title").textContent = title;
     $("page-content").innerHTML = html;
     clearNotice();
@@ -155,11 +167,15 @@
   }
 
   const field = (label, html) => `<label class="field">${label}${html}</label>`;
+
   const inp = (id, type = "text", placeholder = "", value = "") =>
     `<input id="${id}" type="${type}" placeholder="${esc(placeholder)}" value="${esc(value)}">`;
+
   const pill = s => `<span class="pill">${esc(String(s || "pending").replaceAll("_", " "))}</span>`;
+
   const btn = (label, action, id, cls = "ghost") =>
     `<button type="button" class="${cls}" data-action="${action}" data-id="${esc(id)}">${label}</button>`;
+
   const optionList = (rows, key, label) =>
     rows.map(r => `<option value="${esc(r[key])}">${esc(r[label])}</option>`).join("");
 
@@ -222,6 +238,7 @@
       if (p === "memberships" && can("owner")) return await membershipsPage();
       if (p === "expenses" && can("owner")) return await expensesPage();
       if (p === "settings" && can("owner")) return await settingsPage();
+
       return dashboard();
     } catch (e) {
       fail("Could not load " + p, e);
@@ -311,6 +328,7 @@
 
     const revenue = orders.reduce((a, o) => a + num(o.paid_amount), 0);
     const due = orders.reduce((a, o) => a + num(o.due_amount), 0);
+
     const {data: ex, error} = await db.from("business_expenses").select("amount");
     if (error) throw error;
 
@@ -356,6 +374,7 @@
     `);
 
     $("customer-form").addEventListener("submit", saveCustomer);
+
     $("c-search").addEventListener("input", e => {
       $("c-list").innerHTML = customerRows(rows.filter(x =>
         (x.full_name + " " + x.phone).toLowerCase().includes(e.target.value.toLowerCase())
@@ -1140,14 +1159,15 @@
       return notice("Only owner can access memberships.", "error");
     }
 
-    const {data, error} = await db
-      .from("fixwash_memberships")
+    const {data, error} = await db.from("fixwash_memberships")
       .select("*")
       .order("created_at", {ascending: false});
 
     if (error) throw error;
 
     const rows = data || [];
+    state.memberships = rows;
+
     const now = new Date();
 
     const active = rows.filter(m =>
@@ -1158,14 +1178,12 @@
     ).length;
 
     const pending = rows.filter(m =>
-      m.payment_status === "pending" &&
-      m.status === "pending"
+      m.payment_status === "pending" && m.status === "pending"
     ).length;
 
     const expired = rows.filter(m =>
       m.status === "expired" ||
-      (m.status === "active" && m.expires_at &&
-        new Date(m.expires_at) <= now)
+      (m.status === "active" && m.expires_at && new Date(m.expires_at) <= now)
     ).length;
 
     const paid = rows.filter(m => m.payment_status === "paid").length;
@@ -1175,49 +1193,32 @@
         <h2>Membership Overview</h2>
         <p>FIXWASH PLUS · ৳100 · 1 Year Validity</p>
         <p>First 100 paid members only.</p>
+
         <div class="stat-grid">
-          <article class="stat-card">
-            <small>Total Registered</small>
-            <h2>${rows.length}</h2>
-          </article>
-          <article class="stat-card">
-            <small>Paid Members</small>
-            <h2>${paid}</h2>
-          </article>
-          <article class="stat-card">
-            <small>Active Members</small>
-            <h2>${active}</h2>
-          </article>
-          <article class="stat-card">
-            <small>Pending Payment</small>
-            <h2>${pending}</h2>
-          </article>
-          <article class="stat-card">
-            <small>Expired</small>
-            <h2>${expired}</h2>
-          </article>
-          <article class="stat-card">
-            <small>Remaining Slots</small>
-            <h2>${Math.max(0, 100 - paid)}</h2>
-          </article>
+          <article class="stat-card"><small>Total Registered</small><h2>${rows.length}</h2></article>
+          <article class="stat-card"><small>Paid Members</small><h2>${paid}</h2></article>
+          <article class="stat-card"><small>Active Members</small><h2>${active}</h2></article>
+          <article class="stat-card"><small>Pending Payment</small><h2>${pending}</h2></article>
+          <article class="stat-card"><small>Expired</small><h2>${expired}</h2></article>
+          <article class="stat-card"><small>Remaining Slots</small><h2>${Math.max(0, 100 - paid)}</h2></article>
         </div>
       </section>
 
       <section class="panel">
         <h2>Membership List (${rows.length})</h2>
         ${field("Search member", inp("membership-search", "search", "Name, phone or Membership ID"))}
-        <div id="membership-list">
-          ${membershipRows(rows)}
-        </div>
+        <div id="membership-list">${membershipRows(rows)}</div>
       </section>
     `);
 
     $("membership-search").addEventListener("input", e => {
       const q = e.target.value.trim().toLowerCase();
+
       const filtered = rows.filter(m =>
         [m.customer_name, m.phone, m.membership_id]
           .some(v => String(v || "").toLowerCase().includes(q))
       );
+
       $("membership-list").innerHTML = membershipRows(filtered);
     });
   }
@@ -1384,6 +1385,7 @@
 
   document.addEventListener("click", e => {
     const p = e.target.closest("[data-page]");
+
     if (p) {
       openPage(p.dataset.page);
       return;
@@ -1401,6 +1403,7 @@
       case "toggle-service": toggleService(id); break;
       case "payment-for-order": openPage("payments"); break;
       case "activate-membership": activateMembership(id); break;
+
       default:
         if ([
           "assign-pickup", "assign-delivery", "pickup-received",
@@ -1422,6 +1425,7 @@
     if (!email || !password) return notice("Email and password required.", "error");
 
     const b = $("login-form")?.querySelector('button[type="submit"]');
+
     if (b) {
       b.disabled = true;
       b.textContent = "Signing in...";
@@ -1434,11 +1438,13 @@
       state.user = data.user;
       await loadProfile(state.user);
       showApp();
+
     } catch (err) {
       state.user = null;
       state.profile = null;
       await db.auth.signOut();
       notice("Login failed: " + errText(err), "error");
+
     } finally {
       if (b) {
         b.disabled = false;
@@ -1459,6 +1465,7 @@
     $("logout")?.addEventListener("click", logout);
 
     const {data, error} = await db.auth.getSession();
+
     if (error) return fail("Could not check login session", error);
 
     if (data.session?.user) {
